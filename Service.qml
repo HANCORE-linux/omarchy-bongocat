@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
-import qs.Commons
+import qs.Commons as Commons
 import "PrivacyState.js" as PrivacyState
 import "SettingsAdapter.js" as SettingsAdapter
 
@@ -65,7 +65,7 @@ Item {
   readonly property bool catVisible: catActive && !presentationSuppressed
   readonly property bool catColorized: colorMode !== "default"
   readonly property color catTint: colorMode === "theme"
-    ? Color.accent : customColor
+    ? Commons.Color.accent : customColor
 
   property alias leftDown: pawAnimator.leftDown
   property alias rightDown: pawAnimator.rightDown

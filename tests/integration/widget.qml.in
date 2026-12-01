@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs.Commons
 import qs.Ui
 import "services" as Host
 import "Bongo" as Bongo
@@ -106,6 +107,8 @@ ShellRoot {
       case 0:
         test.widget = widgetComponent.createObject(widgetParent)
         if (!test.check(!!test.widget, "widget loads")) return
+        if (!test.check(test.widget.foreground.a > 0 && test.widget.accent.a > 0,
+            "fallback Commons.Color properties resolve without bar")) return
         // Exercise the real panel/controller without mapping a desktop window.
         for (var i = 0; i < test.widget.data.length; i++) {
           var child = test.widget.data[i]
@@ -113,6 +116,15 @@ ShellRoot {
         }
         test.widget.bar = stockBar
         if (!test.check(test.lookups === 0, "lookup was synchronous during bar injection")) return
+        if (!test.check(test.widget.implicitWidth === Style.bar.iconSlot
+            && test.widget.implicitHeight === stockBar.barSize,
+            "horizontal bar widget sizing matches iconSlot x barSize")) return
+        stockBar.vertical = true
+        if (!test.check(test.widget.vertical === true
+            && test.widget.implicitWidth === stockBar.barSize
+            && test.widget.implicitHeight === Style.bar.iconSlot,
+            "vertical bar widget sizing matches barSize x iconSlot")) return
+        stockBar.vertical = false
         break
       case 1:
         if (!test.check(test.widget.bongo === test.first, "stock service resolves")) return

@@ -96,6 +96,34 @@ TestCase {
     compare(found.shibumiModule, true)
   }
 
+  function test_scopedBarConfigLookupFindsAllAndFutureSections() {
+    var sections = [
+      "left", "centerBegin", "center", "centerEnd", "right", "tray",
+      "futureSection"
+    ]
+    for (var i = 0; i < sections.length; ++i) {
+      var section = sections[i]
+      var layout = {
+        left: [],
+        centerBegin: [],
+        center: [],
+        centerEnd: [],
+        right: [],
+        tray: []
+      }
+      layout[section] = [{
+        id: "hancore.bongocat",
+        catWidth: 100 + i,
+        positionX: 200 + i
+      }]
+
+      var found = SettingsAdapter.settingsFor({ layout: layout }, "hancore.bongocat")
+      verify(found !== null, "expected settings in section " + section)
+      compare(found.catWidth, 100 + i)
+      compare(found.positionX, 200 + i)
+    }
+  }
+
   function test_entryMergePreservesHostMetadataAndAppliesPatch() {
     var merged = SettingsAdapter.mergedEntry("hancore.bongocat",
       { id: "hancore.bongocat", catWidth: 280, shibumiModule: true },
@@ -165,6 +193,8 @@ TestCase {
   function test_lookupRejectsMissingOrMalformedLayout() {
     compare(SettingsAdapter.settingsFor(null, "hancore.bongocat"), null)
     compare(SettingsAdapter.settingsFor({}, "hancore.bongocat"), null)
+    compare(SettingsAdapter.settingsFor({ layout: [] }, "hancore.bongocat"), null)
+    compare(SettingsAdapter.settingsFor({ layout: "invalid" }, "hancore.bongocat"), null)
     compare(SettingsAdapter.settingsFor({ layout: { right: {} } },
       "hancore.bongocat"), null)
     compare(SettingsAdapter.settingsFor({ layout: { right: [{ id: "other" }] } },

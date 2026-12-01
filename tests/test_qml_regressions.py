@@ -40,9 +40,28 @@ def assert_self_contained_handlers(block: str) -> None:
             cursor = position + len(step)
 
 
+def assert_qualified_commons_color(path: Path) -> None:
+    source = path.read_text()
+    bare_color = re.findall(r"(?<![.\w])Color\.\w+", source)
+    assert not bare_color, (
+        f"{path.name} contains unqualified Color references shadowed in Qt 6.12: "
+        f"{bare_color}"
+    )
+    if "Commons.Color." in source:
+        assert re.search(r"^\s*import\s+qs\.Commons\s+as\s+Commons\b", source, re.M), (
+            f"{path.name} uses Commons.Color without importing qs.Commons as Commons"
+        )
+
+
 def main() -> int:
     service = (REPO / "Service.qml").read_text()
     assert_self_contained_handlers(shell_connections(service))
+
+    for qml_file in sorted(REPO.glob("*.qml")):
+        assert_qualified_commons_color(qml_file)
+
+    bar_widget = (REPO / "BarWidget.qml").read_text()
+    assert "root.vertical" in bar_widget, "BarWidget.qml must handle vertical bar layout"
 
     # Negative control: guards in the signal handlers do not make delegation
     # to another Connections-local helper safe during teardown.

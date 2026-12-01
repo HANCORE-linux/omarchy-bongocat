@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "SettingsAdapter.js" as SettingsAdapter
 
@@ -17,9 +18,11 @@ Panel {
   readonly property QtObject bongo: serviceResolver.service
   readonly property bool serviceAvailable: !!(bongo
     && typeof bongo.setCatWidth === "function")
-  readonly property color foreground: bar ? bar.foreground : Color.foreground
-  readonly property color background: bar ? bar.background : Color.background
-  readonly property color accent: bar ? bar.urgent : Color.accent
+  readonly property bool vertical: bar ? bar.vertical : false
+  readonly property int barSize: bar ? bar.barSize : Style.bar.sizeHorizontal
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
+  readonly property color background: bar ? bar.background : Commons.Color.background
+  readonly property color accent: bar ? bar.urgent : Commons.Color.accent
   readonly property color dim: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.58)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property var activeScreen: serviceAvailable ? bongo.targetScreen() : null
@@ -576,7 +579,8 @@ Panel {
     id: button
     anchors.fill: parent
     bar: root.bar
-    fixedWidth: Style.bar.iconSlot
+    fixedWidth: root.vertical ? -1 : Style.bar.iconSlot
+    fixedHeight: root.vertical ? Style.bar.iconSlot : -1
     labelVisible: false
     hasVisualContent: true
     active: root.catOn

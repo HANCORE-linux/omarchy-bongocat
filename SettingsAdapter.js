@@ -84,9 +84,10 @@ function journalIsDurable(journalInstanceId, currentInstanceId, settings, patch)
 
 function settingsFor(config, moduleName) {
   var bar = barConfig(config)
-  if (!bar || !bar.layout) return null
+  if (!bar || !bar.layout || typeof bar.layout !== "object"
+      || Array.isArray(bar.layout)) return null
 
-  var sections = ["left", "center", "right"]
+  var sections = Object.keys(bar.layout)
   for (var s = 0; s < sections.length; ++s) {
     var entries = bar.layout[sections[s]]
     if (!Array.isArray(entries)) continue
