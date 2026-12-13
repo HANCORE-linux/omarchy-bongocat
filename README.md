@@ -73,6 +73,11 @@ descriptors. No udev rule, ACL, `input` group membership, service, or cleanup
 hook is installed. Connecting another keyboard requires `Rescan` and renewed
 authorization.
 
+If you already grant your user read access to `/dev/input/event*` keyboard
+devices (for example via a local `udev` `uaccess` rule or `input` group
+membership), Bongo Cat detects that at startup and opens the selected keyboards
+directly without a Polkit prompt.
+
 Raw input remains sensitive. The user-owned plugin cannot be authenticated by
 Polkit, so do not authorize it after a suspected user-session compromise. A
 stronger trust anchor would require a persistent root component, which this

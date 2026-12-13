@@ -170,8 +170,10 @@ Item {
     next.customColor = customColor
     pluginSettings = next
 
-    if (runtimeStarted && (oldActive !== catActive || oldKeyboard !== keyboardName))
+    if (runtimeStarted && (oldActive !== catActive || oldKeyboard !== keyboardName)) {
       updateInputProcess()
+      if (catActive && !sessionAccessGranted) checkInputAccess()
+    }
   }
 
   function settingsFromConfig(config) {
@@ -712,7 +714,22 @@ Item {
   }
 
   function checkInputAccess() {
-    // Session access is represented by the lifetime of inputProcess only.
+    // If the user already has read access to the selected keyboard devices
+    // (e.g. via a udev uaccess rule or input group), start session access
+    // without prompting for Polkit authorization.
+    if (!catActive || sessionAccessGranted || accessCheck.running) return
+    var command = [accessScript, "check", helperPath]
+    if (keyboardName !== "") command.push("--name", keyboardName)
+    accessCheck.command = command
+    accessCheck.running = true
+  }
+
+  Process {
+    id: accessCheck
+    onExited: function(exitCode) {
+      if (exitCode === 0 && root.catActive && !root.sessionAccessGranted)
+        root.setInputAccess(true)
+    }
   }
 
   function startRuntime() {
