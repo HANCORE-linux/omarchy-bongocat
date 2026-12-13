@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ ${1:-} == "watch" ]] || {
-  echo "Usage: $0 watch <helper> [helper arguments...]" >&2
+mode=${1:-}
+[[ $mode == "watch" || $mode == "check" ]] || {
+  echo "Usage: $0 watch|check <helper> [helper arguments...]" >&2
   exit 2
 }
 helper=${2:-}
@@ -25,8 +26,12 @@ fi
 
 selected_name=""
 for ((index = 0; index < ${#helper_arguments[@]}; ++index)); do
-  if [[ ${helper_arguments[index]} == "--name" && $((index + 1)) -lt ${#helper_arguments[@]} ]]; then
+  argument=${helper_arguments[index]}
+  if [[ $argument == "--name" && $((index + 1)) -lt ${#helper_arguments[@]} ]]; then
     selected_name=${helper_arguments[index + 1]}
+    break
+  elif [[ $argument == --name=* ]]; then
+    selected_name=${argument#--name=}
     break
   fi
 done
@@ -53,6 +58,29 @@ fi
   echo "Too many keyboard devices." >&2
   exit 1
 }
+
+# When the desktop user already has read access to every selected keyboard
+# device (e.g. via a udev uaccess/ACL rule or input group), open the device
+# descriptors directly and skip pkexec. "check" probes whether this path is
+# available without prompting.
+all_readable=1
+for device in "${keyboard_paths[@]}"; do
+  if [[ ! $device =~ ^/dev/input/event[0-9]+$ || -L $device || ! -c $device || ! -r $device ]]; then
+    all_readable=0
+    break
+  fi
+done
+if [[ $mode == "check" ]]; then
+  (( uid != 0 && ${#keyboard_paths[@]} > 0 && all_readable )) && exit 0 || exit 1
+fi
+if (( uid != 0 && all_readable )); then
+  session_arguments=(--session-fds)
+  for device in "${keyboard_paths[@]}"; do
+    exec {input_fd}<"$device"
+    session_arguments+=(--fd "$input_fd")
+  done
+  exec "$resolved_helper" "${session_arguments[@]}" "${helper_arguments[@]}"
+fi
 
 expected_hash=$(sha256sum -- "$resolved_helper" | awk '{print $1}')
 [[ $expected_hash =~ ^[0-9a-f]{64}$ ]] || {
